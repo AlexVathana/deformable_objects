@@ -74,15 +74,36 @@ class Example:
 
         self.sim_margin = 0.1
 
-        usd_stage = Usd.Stage.Open(os.path.join(warp.examples.get_asset_directory(), "bunny.usd"))
-        usd_geom = UsdGeom.Mesh(usd_stage.GetPrimAtPath("/root/bunny"))
+        cube_size = 2.0
+        vertz = np.array([
+            [-1,-1,-1],
+            [1,-1,-1],
+            [1,1,-1],
+            [-1,1,-1],
+            [-1,-1,1],
+            [1,-1,1],
+            [1,1,1],
+            [-1,1,1],
+
+        ], dtype=np.float32) * cube_size
+
+    # 
+        faces = np.array([
+            0,1,2, 0,2,3, #back
+            4,5,6, 4,6,7, #front
+            0,1,5, 0,5,4, #bottom
+            2,3,7, 2,7,6, #top
+            1,2,6, 1,6,5, #right
+            0,3,7, 0,7,4  #left
+        ], dtype=np.int32)
         usd_scale = 10.0
 
         # create collision mesh
         self.mesh = wp.Mesh(
-            points=wp.array(usd_geom.GetPointsAttr().Get() * usd_scale, dtype=wp.vec3),
-            indices=wp.array(usd_geom.GetFaceVertexIndicesAttr().Get(), dtype=int),
+            points=wp.array(vertz, dtype=wp.vec3),
+            indices=wp.array(faces, dtype=int),
         )
+        
 
         # random particles
         init_pos = (rng.random((self.num_particles, 3)) - np.array([0.5, -1.5, 0.5])) * 10.0
@@ -98,7 +119,7 @@ class Example:
 
     def step(self):
         with wp.ScopedTimer("step", dict=self.sim_timers):
-            wp.launch(kernel=deform, dim=len(self.mesh.points), inputs=[self.mesh.points, self.sim_time])
+            # wp.launch(kernel=deform, dim=len(self.mesh.points), inputs=[self.mesh.points, self.sim_time])
 
             # refit the mesh BVH to account for the deformation
             self.mesh.refit()
